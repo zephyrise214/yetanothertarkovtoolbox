@@ -1,0 +1,10 @@
+.git
+.gitignore
+.assetsignore
+.claude
+.wrangler
+tools
+*.md
+TODO*
+wrangler.toml
+assets/raster

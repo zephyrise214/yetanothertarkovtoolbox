@@ -9,6 +9,7 @@
 
 # 本地配置
 /.claude/
+/.wrangler/
 
 # 运行不需要的旧位图备份
 /assets/raster/icebreaker.webp

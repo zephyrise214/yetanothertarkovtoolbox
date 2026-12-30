@@ -195,3 +195,37 @@
   .map-legend{left:7px;top:7px;bottom:auto}
   .map-legend-list{width:260px;max-width:calc(100vw - 36px);max-height:min(42vh,220px)}
 }
+/* 028 队友共享 */
+.team-group{border-top:1px solid var(--line);gap:8px;margin-top:14px;padding-top:13px}
+.team-form{display:flex;flex-direction:column;gap:6px}
+.team-field{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-3)}
+.team-field>span{flex:none;width:68px}
+.team-input{flex:auto;min-width:0;height:30px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-s);background:#131313;color:var(--text);font:inherit;font-size:12px}
+.team-input:focus{outline:1px solid var(--gold);border-color:var(--brass-line-strong)}
+.team-nickrow{display:flex;flex:auto;min-width:0;gap:6px}
+.team-color{flex:none;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:var(--r-s);background:#131313;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.team-color i{width:14px;height:14px;border-radius:50%;display:block}
+.team-actions{grid-template-columns:1fr 1fr}
+.team-status[data-state=connected] .dot{background:var(--ok);box-shadow:0 0 0 3px #00936526}
+.team-status[data-state=connected] .phase{color:#7fd3ab}
+.team-status[data-state=error] .dot,.team-status[data-state=retry] .dot{background:var(--warn)}
+.team-status[data-state=error] .phase{color:#e8a3ad}
+.team-members{display:flex;flex-direction:column;gap:4px}
+.team-member{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);min-width:0}
+.team-member b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team-member.is-self{color:var(--text)}
+.team-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.team-meta{color:var(--text-4);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-teammates{position:absolute;inset:0;z-index:4}
+.map-teammate{position:absolute;width:0;height:0}
+.map-teammate-arrow{position:absolute;top:-10px;left:-10px;width:20px;height:20px;transform-origin:10px 10px;filter:drop-shadow(0 2px 3px #000c)}
+.map-teammate-arrow svg{display:block;width:100%;height:100%;fill:var(--tc,#fff);stroke:#12100c;stroke-width:1.6px;stroke-linejoin:round}
+.map-teammate-name{position:absolute;top:11px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:600;line-height:1.4;padding:0 5px;border-radius:4px;color:#fff;background:#111a;border:1px solid var(--tc,#fff);text-shadow:0 1px 2px #000}
+.lg-mate{display:inline-block;width:9px;height:9px;border-radius:50%;background:#4fa3e0;border:1.5px solid #fff;box-shadow:0 0 0 1px #0008;margin:2px 1px 0 3px}
+.mq-group-title{font-size:11px;color:var(--text-4);letter-spacing:.02em;padding:2px 2px 0;font-family:var(--mono)}
+.mq-task.is-mate{cursor:default}
+.mq-task.is-mate:hover{color:var(--text-2);background:#1b1b19;border-color:#343431}
+.mq-task .mq-owners{display:inline-flex;gap:2px;flex:none}
+.mq-task .mq-owner{width:8px;height:8px;border-radius:50%;display:block;border:1px solid #fff3}
+.mq-owner-tag{display:inline-flex;align-items:center;gap:3px;font-size:11px;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
+.mq-owner-tag i{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
