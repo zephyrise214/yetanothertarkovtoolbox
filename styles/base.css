@@ -175,8 +175,8 @@
 .ms-state,.ms-pick-state{margin-left:auto;padding-left:10px;color:var(--text-4);font-size:11px;font-weight:400;letter-spacing:0;flex:none}
 .ms-body{display:flex;flex-direction:column;gap:10px;min-width:0}
 .ms-group{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0}
-.ms-group .ms-label{color:var(--text-3);font-size:11px;font-weight:600;letter-spacing:.03em;line-height:1.3}
-.ms-opts{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.ms-group .ms-label{color:var(--text-3);font-size:11px;font-weight:600;letter-spacing:.03em;line-height:1.3;text-align:center}
+.ms-opts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-width:0}
 .map-settings .map-floors .ms-opts{max-height:104px;overflow-y:auto;padding-right:2px;scrollbar-width:thin;scrollbar-color:#333 transparent}
 .ms-pick-toggle{display:flex;align-items:center;gap:8px;width:100%;padding:6px 9px;border:1px solid var(--line);background:#131313;border-radius:6px;color:var(--text-2);font:inherit;cursor:pointer;text-align:left}
 .ms-pick-toggle:hover{background:var(--hover);border-color:#4b4b4b}
