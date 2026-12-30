@@ -1,0 +1,4 @@
+// refresh-search.js — 刷新入口与搜索事件
+"use strict";
+var $=()=>{if(J(),Y(),U.refresh(),K.refreshFaction(),En){let e=V.viewById.get(En);e?Qn(e):Q()}},rr=0;
+W.addEventListener(`input`,()=>{clearTimeout(rr),rr=window.setTimeout(()=>{H.q=W.value,Y()},90)}),document.addEventListener(`keydown`,e=>{if(e.key===`Escape`){if(Rn.classList.contains(`search-open`)){setTopSearch(!1),searchToggle.focus();return}if(K.isOpen()){K.close(),K.button.focus();return}if(Jn.dataset.open===`true`){Q();return}if(U.isOpen()){U.close();return}if(G.isOpen()){G.setOpen(!1);return}closePops()}e.key!==`/`||G.isOpen()||K.isOpen()||document.activeElement===W||e.target?.closest(`input,select`)||(e.preventDefault(),W.focus(),W.select())}),window.addEventListener(`storage`,e=>{if(e.key!==`tarkov-quest-tracker/v2`)return;let t=x();Object.assign(V,t),$()});

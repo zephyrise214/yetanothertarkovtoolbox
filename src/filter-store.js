@@ -1,0 +1,4 @@
+// filter-store.js — 筛选条件的保存 / 恢复（settings 初始化时即调用 restoreFilters，故提前加载）
+"use strict";
+function saveFilters(){try{localStorage.setItem(`tarkov-quest-tracker/filters-v1`,JSON.stringify({traders:[...H.traders],maps:[...H.maps],status:H.status,kappaOnly:H.kappaOnly,arenaOnly:H.arenaOnly,sort:H.sort}))}catch{}}
+function restoreFilters(){try{let e=JSON.parse(localStorage.getItem(`tarkov-quest-tracker/filters-v1`)||`null`);if(!e||typeof e!=`object`)return;e.status&&[`all`,`unfinished`,`started`,`done`].includes(e.status)&&(H.status=e.status),e.sort&&[`default`,`map`,`level`,`reward`].includes(e.sort)&&(H.sort=e.sort),H.kappaOnly=!!e.kappaOnly,H.arenaOnly=!!e.arenaOnly,H.arenaOnly&&H.traders.delete(ARENA_TIDX),Array.isArray(e.traders)&&(H.traders=new Set(e.traders.filter(e=>Number.isInteger(e)&&e>=0&&e<s.length))),Array.isArray(e.maps)&&(H.maps=new Set(e.maps.filter(e=>Number.isInteger(e)&&e>=0&&e<c.length)))}catch{}};

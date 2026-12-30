@@ -1,0 +1,24 @@
+/* touch.css — 触屏（pointer:coarse）下把可点区域放大到 ≥32px；桌面保持原密度 */
+@media (pointer:coarse){
+.chip,.active-chip,.tool-btn,.trader-bar .trader-clear,.map-quest-clear,.obj-map,.mq-task,.so-fill,.kmark{min-height:32px}
+.chip,.active-chip{height:auto}
+.segmented button{height:32px}
+.check{position:relative}
+.check::before{content:"";position:absolute;inset:-7px}
+.drawer-close,.controls-close{width:32px;height:32px}
+.map-floor-btn,.map-toggle,.map-side-btn,.filter-toggle,.kseg-btn,.khave,.map-zoom-btn,.map-zoom-reset{height:32px}
+.map-zoom-btn{width:32px}
+.map-zoom-range{height:32px}
+.map-zoom-input{height:28px}
+.map-zoom-value{height:32px}
+.ktask{display:inline-flex;align-items:center;min-height:32px}
+.tc-check{width:24px;height:24px}
+.profile-step{width:32px;height:32px}
+.ll-seg button{width:32px;height:32px}
+.keysearch-wrap .clear{width:32px;height:32px}
+.search .clear{width:32px;height:32px;right:2px}
+.btn,.keysearch,.profile-lv,select.sort,.filter-panel select.sort,.prestige-rank{height:32px}
+.card button.c-name{min-height:32px}
+.adv-check{min-height:32px}
+.adv-check input{width:18px;height:18px}
+}

@@ -1,0 +1,16 @@
+# 个人笔记 / AI 说明（本地保留，不进 git）
+/CLAUDE.md
+/AGENTS.md
+/TODO.md
+/TODO-ARCHIVE.md
+/retro-2026-12-30.md
+/missing-quest-zones.md
+/quest-floor-review.md
+
+# 本地配置
+/.claude/
+
+# 运行不需要的旧位图备份
+/assets/raster/icebreaker.webp
+/assets/raster/the-lab.webp
+/assets/raster/the-labyrinth.webp

@@ -1,0 +1,4 @@
+// boot.js — 应用装配与启动
+"use strict";
+var ir=B(`div`,{class:`app`,"data-view":`tasks`,"data-density":UI_DENSITY},Rn,B(`div`,{class:`body-grid`},B(`div`,{class:`pane`},Bn)));
+filterPanel.querySelector(`.frow-traders`).append(traderBar),Bn.append(filterPanel,Vn,Hn,Un),document.getElementById(`app`)?.append(ir,G.view,qn,Jn,...U.nodes,...St.nodes,$n),$(),E(V),window.addEventListener(`beforeunload`,()=>E(V)),window.__tracker={state:V,filters:H,computeStats:ue,selectVisible:kn,toggleTask:te,toggleObjective:A,exportSave:ce,importSave:le,resetAll:j,markTasksDone:ne,markStarted:markQuestStarted,markFailed:markQuestFailed,renderAll:$,parseLogText:we,summarize:Ee,parseMany:De,buildKeyIndex:Re,filterKeys:ze,keyStats:Be,shoppingList:Ve,setKeyMark:ae,setKeyMode:se,setFaction:ee,clearKeyMarks:oe,keyPanel:U,mapView:G,logHub:In,syncSection:Ln,topControls:K};

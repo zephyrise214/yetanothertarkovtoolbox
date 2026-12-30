@@ -1,0 +1,16 @@
+.keyfilterbar{position:relative}
+.keyfilterbar .tool-wrap{position:static}
+.keyfilterbar .key-filter-pop{left:0;right:0;width:auto;max-height:min(60vh,460px);overflow:auto}
+.key-active{flex:none}
+.khead-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.khead-row h2{margin:0}
+.khead-num{font-size:18px;font-weight:600;color:var(--text);white-space:nowrap;line-height:1.2}
+.keyprog{margin-top:6px;gap:8px}
+.keyprog-bar{flex:1;max-width:none;height:5px;border-radius:3px}
+.keyprog .khead-meta{color:var(--text-3);font-family:var(--mono);font-size:11px;white-space:nowrap}
+.keysearch-wrap{position:relative;flex:auto;min-width:0;display:flex}
+.keysearch-wrap .keysearch{padding:0 30px 0 10px}
+.keysearch-wrap .clear{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:24px;height:24px;border:0;border-radius:4px;background:none;color:var(--text-4);cursor:pointer;place-items:center;display:grid;font-size:15px;line-height:1}
+.keysearch-wrap .clear:hover{background:var(--active);color:var(--text)}
+.keyfoot .n{font-size:11px}
+@media (max-width:560px){.keypanel .drawer-head{padding:8px 14px 6px}.keypanel .keyprog{margin-top:4px}.keybody{padding:6px 12px 0;gap:6px}.keybar{flex-wrap:nowrap;gap:6px}.keymode{width:auto}.keymode button{flex:none;padding:0 8px}.keyfilterbar{gap:6px}.kgroup{margin:2px 0 2px;padding:3px 4px}.keyscroll{padding-bottom:10px}}
