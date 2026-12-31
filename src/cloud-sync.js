@@ -4,6 +4,8 @@ var CLOUD=(function(){
   var LS=`tarkov-quest-tracker/teammate-sync-v1`,
   PALETTE=[`#e05c5c`,`#4fa3e0`,`#57c785`,`#e0a84f`,`#b07cff`,`#e57fc0`,`#5cc9c9`,`#c9d05c`],
   CNAME=[`红`,`蓝`,`绿`,`橙`,`紫`,`粉`,`青`,`黄`],
+  ROOM_CHARS=`ABCDEFGHJKLMNPQRSTUVWXYZ23456789`,
+  PASS_CHARS=`abcdefghjkmnpqrstuvwxyz23456789`,
   SURFACE=(function(){try{return location.protocol===`https:`&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?location.origin:``}catch{return``}})(),
   cfg={enabled:false,server:SURFACE,room:``,pass:``,nick:``,color:PALETTE[0],onMap:true},
   S={phase:`off`,msg:``,connected:false,ws:null,key:null,id:``,roomHash:``,members:new Map(),lastQ:``,lastM:``,qTimer:0,mTimer:0,rTimer:0,retryTimer:0,retry:0,gen:0,lastSnap:null,ui:null},
@@ -12,6 +14,7 @@ var CLOUD=(function(){
 
   function rnd(n){if(typeof crypto!==`undefined`&&crypto.getRandomValues){let a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}return Math.floor(Math.random()*n)}
   function pickColor(used){let free=PALETTE.filter(c=>!used||!used.has(c));return free.length?free[rnd(free.length)]:null}
+  function genCode(chars,n){let s=``;for(let i=0;i<n;i++)s+=chars[rnd(chars.length)];return s}
   (function(){let saved=false;try{let c=JSON.parse(localStorage.getItem(LS)||`null`);if(c&&typeof c===`object`){for(let k of [`enabled`,`onMap`])if(typeof c[k]===`boolean`)cfg[k]=c[k];for(let k of [`server`,`room`,`pass`,`nick`])if(typeof c[k]===`string`)cfg[k]=c[k];if(PALETTE.includes(c.color)){cfg.color=c.color;saved=true}}}catch{}if(!saved)cfg.color=PALETTE[rnd(PALETTE.length)];if(!cfg.server)cfg.server=SURFACE;saveCfg()})();
   function saveCfg(){try{localStorage.setItem(LS,JSON.stringify(cfg))}catch{}}
 
@@ -139,6 +142,7 @@ var CLOUD=(function(){
     S.ui.status.dataset.state=st;
     S.ui.startBtn.textContent=S.connected?`重新连接`:`开启共享`;
     S.ui.stopBtn.disabled=!cfg.enabled&&st===`off`;
+    if(S.ui.share)S.ui.share.hidden=!String(cfg.room||``).trim();
     syncColorBtn();
     let list=S.ui.members;list.replaceChildren();
     if(st===`connected`||S.members.size){
@@ -147,6 +151,21 @@ var CLOUD=(function(){
     }
   }
 
+  function inviteText(){
+    let lines=[`【塔科夫小工具箱 · 队友共享】`],server=(cfg.server||``).trim()||(/^https?:/i.test(location.protocol)?location.origin:``);
+    if(server)lines.push(`地址：${server}`);
+    lines.push(`房间码：${cfg.room}`);
+    if(cfg.pass)lines.push(`口令：${cfg.pass}`);
+    lines.push(`打开后进「设置 → 队友共享」，填同样的房间码、口令，填个昵称点「开启共享」就行。`);
+    return lines.join(`\n`);
+  }
+  async function copyInvite(){
+    let text=inviteText(),ok=false;
+    try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);ok=true}}catch{}
+    if(!ok){try{let ta=document.createElement(`textarea`);ta.value=text;ta.style.cssText=`position:fixed;left:-9999px;top:0;opacity:0`;document.body.append(ta);ta.select();ok=document.execCommand(`copy`);ta.remove()}catch{}}
+    if(ok){if(typeof tr===`function`)tr(`已复制邀请信息，发给队友即可`)}else{try{window.prompt(`复制失败，请手动复制下面的邀请信息：`,text)}catch{}}
+    return text;
+  }
   function buildUI(){
     let body=document.querySelector(`.controls-body`);
     if(!body||S.ui)return;
@@ -159,22 +178,26 @@ var CLOUD=(function(){
     nick=el(`input`,{type:`text`,class:`team-input`,placeholder:`昵称（留空随机生成）`,value:cfg.nick||``,"aria-label":`昵称`,autocomplete:`off`});
     let bind=(k,node)=>{node.addEventListener(`input`,()=>{cfg[k]=node.value;saveCfg();if(k===`nick`&&S.connected){S.lastQ=``;S.lastM=``;scheduleQ();scheduleM()}render()})};
     bind(`server`,server);bind(`room`,room);bind(`pass`,pass);bind(`nick`,nick);
+    let roomGen=el(`button`,{type:`button`,class:`btn team-gen`,"data-gen":`room`,text:`随机`,title:`随机生成 6 位房间码（队友填一样的）`,onclick:()=>{room.value=genCode(ROOM_CHARS,6);room.dispatchEvent(new Event(`input`,{bubbles:true}))}}),
+    passGen=el(`button`,{type:`button`,class:`btn team-gen`,"data-gen":`pass`,text:`随机`,title:`随机生成 10 位口令（队友填一样的）`,onclick:()=>{pass.value=genCode(PASS_CHARS,10);pass.dispatchEvent(new Event(`input`,{bubbles:true}))}});
     nick.addEventListener(`blur`,()=>{if(!nick.value.trim()){ensureNick();render()}});
     colorBtn.addEventListener(`click`,()=>{cfg.color=PALETTE[(PALETTE.indexOf(cfg.color)+1)%PALETTE.length];syncColorBtn();saveCfg();resolveColor();if(S.connected){S.lastQ=``;S.lastM=``;scheduleQ();scheduleM()}render()});
-    let startBtn=el(`button`,{type:`button`,class:`btn primary`,id:`team-start`,text:`开启共享`,onclick:()=>{cfg.enabled=true;saveCfg();connect()}}),
+    let copyBtn=el(`button`,{type:`button`,class:`btn team-copy`,id:`team-copy`,text:`复制邀请`,title:`复制邀请信息（地址 + 房间码 + 口令）`,onclick:copyInvite}),
+    share=el(`div`,{class:`team-share`,hidden:true},copyBtn,el(`span`,{class:`team-share-hint`,text:`一次复制地址、房间码与口令，发给队友`})),
+    startBtn=el(`button`,{type:`button`,class:`btn primary`,id:`team-start`,text:`开启共享`,onclick:()=>{if(!room.value.trim()){room.value=genCode(ROOM_CHARS,6);room.dispatchEvent(new Event(`input`,{bubbles:true}));if(!pass.value.trim()){pass.value=genCode(PASS_CHARS,10);pass.dispatchEvent(new Event(`input`,{bubbles:true}))}}cfg.enabled=true;saveCfg();connect()}}),
     stopBtn=el(`button`,{type:`button`,class:`btn`,id:`team-stop`,text:`停止共享`,onclick:()=>{cfg.enabled=false;saveCfg();connect()}}),
     group=el(`div`,{class:`fgroup team-group`,id:`top-team-group`},
       el(`h2`,{},el(`span`,{text:`队友共享`}),el(`small`,{class:`fgroup-tag`,text:`跨网络 · 端到端加密`})),
       el(`p`,{class:`backup-note team-note`,text:`开启后，你的实时坐标与任务进度会经端到端加密（房间码 + 口令在本机派生密钥）发给同一房间的队友，同时你也能看到他们；云中继只转发密文，队友数据只展示、不写入你的存档。默认关闭，不影响本地存档。`}),
       el(`div`,{class:`team-form`},
         el(`label`,{class:`team-field`},el(`span`,{text:`服务器`}),server),
-        el(`label`,{class:`team-field`},el(`span`,{text:`房间码`}),room),
-        el(`label`,{class:`team-field`},el(`span`,{text:`口令`}),pass),
+        el(`div`,{class:`team-field`},el(`span`,{text:`房间码`}),el(`div`,{class:`team-nickrow`},room,roomGen)),
+        el(`div`,{class:`team-field`},el(`span`,{text:`口令`}),el(`div`,{class:`team-nickrow`},pass,passGen)),
         el(`label`,{class:`team-field`},el(`span`,{text:`昵称 / 颜色`}),el(`div`,{class:`team-nickrow`},nick,colorBtn))),
       el(`div`,{class:`backup-actions team-actions`},startBtn,stopBtn),
-      status,members);
+      status,share,members);
     body.append(group);
-    S.ui={status,members,startBtn,stopBtn,nick,colorBtn};
+    S.ui={status,members,startBtn,stopBtn,nick,colorBtn,share};
     render();
   }
 
