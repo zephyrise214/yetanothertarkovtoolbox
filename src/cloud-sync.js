@@ -93,7 +93,7 @@ var CLOUD=(function(){
     let ws;
     try{ws=new WebSocket(base+`/api/ws?room=`+rh)}catch{S.phase=`error`;S.msg=`服务器地址无效`;render();return}
     S.ws=ws;
-    ws.onopen=()=>{if(ws!==S.ws)return;S.connected=true;S.retry=0;S.phase=`connected`;S.id=cfg.uid;ws.send(JSON.stringify({t:`hello`,id:S.id}));S.lastQ=``;S.lastM=``;pushQ();pushM();render();refreshView()};
+    ws.onopen=()=>{if(ws!==S.ws)return;S.connected=true;S.retry=0;S.phase=`connected`;S.id=cfg.uid;ws.send(JSON.stringify({t:`hello`,id:S.id,v:2}));S.lastQ=``;S.lastM=``;pushQ();pushM();render();refreshView()};
     ws.onmessage=ev=>{if(ws===S.ws)handleMsg(ev.data)};
     ws.onclose=()=>{if(ws!==S.ws)return;S.ws=null;S.connected=false;clearMembers();refreshView();if(cfg.enabled){S.phase=`retry`;S.msg=``;render();scheduleReconnect()}else{S.phase=`off`;render()}};
     ws.onerror=()=>{};

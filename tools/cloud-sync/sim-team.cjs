@@ -50,7 +50,7 @@ function randId() {
     trail: [{ u: Number(opt.u ?? 0.5), v: Number(opt.v ?? 0.5), ts: Date.now() }],
   });
   ws.onopen = () => {
-    ws.send(JSON.stringify({ t: "hello", id }));
+    ws.send(JSON.stringify({ t: "hello", id, v: 2 }));
     setTimeout(() => {
       ws.send(JSON.stringify({ t: "q", id, d: q }));
       ws.send(JSON.stringify({ t: "m", id, d: m }));

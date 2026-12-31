@@ -64,6 +64,12 @@ function handleText(conn, raw) {
   const rm = roomOf(conn.room);
   if (msg.t === "hello") {
     if (conn.id || typeof msg.id !== "string" || !/^[a-f0-9]{8,32}$/.test(msg.id)) return;
+    if (msg.v !== 2) {
+      sendText(conn, JSON.stringify({ t: "error", msg: "客户端版本过旧，请刷新页面后重试" }));
+      sendClose(conn, 1008);
+      leave(conn);
+      return;
+    }
     const active = [...rm.values()].filter((m) => m.id !== msg.id && m.sockets.size).length;
     if (active >= MAX_MEMBERS) {
       sendText(conn, JSON.stringify({ t: "error", msg: "房间人数已满（上限 16 人）" }));

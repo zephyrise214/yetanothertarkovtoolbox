@@ -1,7 +1,7 @@
 // cloud-sync worker — 跨网络队友共享中继（Cloudflare Worker + Durable Objects + Static Assets）
 // 房间按「房间码 + 口令」的 SHA-256 前缀路由；q / m 两帧都是客户端 AES-GCM 密文，服务器只存密文并原样广播。
 // 协议（JSON 文本帧）：
-//   客户端 → 服务器：{t:"hello",id} / {t:"q",id,d} / {t:"m",id,d}
+//   客户端 → 服务器：{t:"hello",id,v:2} / {t:"q",id,d} / {t:"m",id,d}
 //   服务器 → 客户端：{t:"roster",members:[{id,q,m,ts}]} / {t:"join",id} / {t:"leave",id} / {t:"q",id,d} / {t:"m",id,d} / {t:"error",msg}
 
 const MAX_FRAME = 200000;
@@ -46,6 +46,11 @@ export class Room {
         try { ws.close(1008, 'bad id'); } catch {}
         return;
       }
+      if (msg.v !== 2) {
+        try { ws.send(JSON.stringify({ t: 'error', msg: '客户端版本过旧，请刷新页面后重试' })); } catch {}
+        try { ws.close(1008, 'old client'); } catch {}
+        return;
+      }
       const others = new Set();
       for (const s of this.state.getWebSockets()) {
         const x = s.deserializeAttachment();
@@ -58,10 +63,19 @@ export class Room {
         return;
       }
       ws.serializeAttachment({ id: msg.id });
+      const active = new Set([msg.id]);
+      for (const s of this.state.getWebSockets()) {
+        const x = s.deserializeAttachment();
+        if (x && x.id) active.add(x.id);
+      }
       const roster = [];
       const all = await this.state.storage.list({ prefix: 'm:' });
-      for (const [, v] of all) {
-        if (v && v.id && v.id !== msg.id) roster.push({ id: v.id, q: v.q || null, m: v.m || null, ts: v.ts || 0 });
+      for (const [key, v] of all) {
+        if (!v || !v.id || !active.has(v.id)) {
+          try { await this.state.storage.delete(key); } catch {}
+          continue;
+        }
+        if (v.id !== msg.id) roster.push({ id: v.id, q: v.q || null, m: v.m || null, ts: v.ts || 0 });
       }
       try { ws.send(JSON.stringify({ t: 'roster', members: roster })); } catch {}
       if (!existing.length) this.broadcast({ t: 'join', id: msg.id }, msg.id);
