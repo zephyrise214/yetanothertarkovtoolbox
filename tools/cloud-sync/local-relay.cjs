@@ -72,14 +72,14 @@ function handleText(conn, raw) {
       return;
     }
     let m = rm.get(msg.id);
-    for (const s of m ? [...m.sockets] : []) { sendClose(s, 4001); s.id = null; }
+    const isNew = !m;
     if (!m) { m = { id: msg.id, q: null, m: null, ts: 0, sockets: new Set() }; rm.set(msg.id, m); }
     m.sockets.add(conn);
     conn.id = msg.id;
     const roster = [];
     for (const x of rm.values()) if (x.id !== msg.id) roster.push({ id: x.id, q: x.q, m: x.m, ts: x.ts });
     sendText(conn, JSON.stringify({ t: "roster", members: roster }));
-    for (const x of rm.values()) if (x.id !== msg.id) for (const s of x.sockets) sendText(s, JSON.stringify({ t: "join", id: msg.id }));
+    if (isNew) for (const x of rm.values()) if (x.id !== msg.id) for (const s of x.sockets) sendText(s, JSON.stringify({ t: "join", id: msg.id }));
     return;
   }
   if (!conn.id || msg.id !== conn.id) return;

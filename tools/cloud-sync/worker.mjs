@@ -46,19 +46,16 @@ export class Room {
         try { ws.close(1008, 'bad id'); } catch {}
         return;
       }
-      const active = this.state.getWebSockets().filter((s) => {
+      const others = new Set();
+      for (const s of this.state.getWebSockets()) {
         const x = s.deserializeAttachment();
-        return x && x.id && x.id !== msg.id;
-      });
-      if (active.length >= MAX_MEMBERS) {
+        if (x && x.id && x.id !== msg.id) others.add(x.id);
+      }
+      const existing = this.sockets(msg.id);
+      if (!existing.length && others.size >= MAX_MEMBERS) {
         try { ws.send(JSON.stringify({ t: 'error', msg: '房间人数已满（上限 16 人）' })); } catch {}
         try { ws.close(1013, 'room full'); } catch {}
         return;
-      }
-      for (const old of this.sockets(msg.id)) {
-        if (old !== ws) {
-          try { old.close(4001, 'replaced'); } catch {}
-        }
       }
       ws.serializeAttachment({ id: msg.id });
       const roster = [];
@@ -67,7 +64,7 @@ export class Room {
         if (v && v.id && v.id !== msg.id) roster.push({ id: v.id, q: v.q || null, m: v.m || null, ts: v.ts || 0 });
       }
       try { ws.send(JSON.stringify({ t: 'roster', members: roster })); } catch {}
-      this.broadcast({ t: 'join', id: msg.id }, msg.id);
+      if (!existing.length) this.broadcast({ t: 'join', id: msg.id }, msg.id);
       return;
     }
     if (!a.id || msg.id !== a.id) return;
@@ -86,16 +83,16 @@ export class Room {
     const a = ws.deserializeAttachment() || {};
     if (!a.id) return;
     try { ws.close(code, 'bye'); } catch {}
-    await this.cleanup(a.id);
+    await this.cleanup(a.id, ws);
   }
 
   async webSocketError(ws) {
     const a = ws.deserializeAttachment() || {};
-    if (a.id) await this.cleanup(a.id);
+    if (a.id) await this.cleanup(a.id, ws);
   }
 
-  async cleanup(id) {
-    if (this.sockets(id).length) return;
+  async cleanup(id, except) {
+    if (this.sockets(id).filter((s) => s !== except).length) return;
     await this.state.storage.delete('m:' + id);
     this.broadcast({ t: 'leave', id });
   }

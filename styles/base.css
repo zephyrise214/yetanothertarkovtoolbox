@@ -217,6 +217,7 @@
 .team-members{display:flex;flex-direction:column;gap:4px}
 .team-member{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);min-width:0}
 .team-member b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team-code{flex:none;font-family:var(--mono);font-size:10px;color:var(--text-4);letter-spacing:.02em}
 .team-member.is-self{color:var(--text)}
 .team-dot{width:8px;height:8px;border-radius:50%;flex:none}
 .team-meta{color:var(--text-4);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

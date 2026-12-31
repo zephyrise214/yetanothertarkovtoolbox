@@ -7,7 +7,7 @@ var CLOUD=(function(){
   ROOM_CHARS=`ABCDEFGHJKLMNPQRSTUVWXYZ23456789`,
   PASS_CHARS=`abcdefghjkmnpqrstuvwxyz23456789`,
   SURFACE=(function(){try{return location.protocol===`https:`&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?location.origin:``}catch{return``}})(),
-  cfg={enabled:false,server:SURFACE,room:``,pass:``,nick:``,color:PALETTE[0],onMap:true},
+  cfg={enabled:false,server:SURFACE,room:``,pass:``,nick:``,uid:``,color:PALETTE[0],onMap:true},
   S={phase:`off`,msg:``,connected:false,ws:null,key:null,id:``,roomHash:``,members:new Map(),lastQ:``,lastM:``,qTimer:0,mTimer:0,rTimer:0,retryTimer:0,retry:0,gen:0,lastSnap:null,ui:null},
   hasCrypto=!!(typeof crypto!==`undefined`&&crypto.subtle&&typeof TextEncoder===`function`&&typeof TextDecoder===`function`),
   te=new TextEncoder(),td=new TextDecoder();
@@ -15,7 +15,7 @@ var CLOUD=(function(){
   function rnd(n){if(typeof crypto!==`undefined`&&crypto.getRandomValues){let a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}return Math.floor(Math.random()*n)}
   function pickColor(used){let free=PALETTE.filter(c=>!used||!used.has(c));return free.length?free[rnd(free.length)]:null}
   function genCode(chars,n){let s=``;for(let i=0;i<n;i++)s+=chars[rnd(chars.length)];return s}
-  (function(){let saved=false;try{let c=JSON.parse(localStorage.getItem(LS)||`null`);if(c&&typeof c===`object`){for(let k of [`enabled`,`onMap`])if(typeof c[k]===`boolean`)cfg[k]=c[k];for(let k of [`server`,`room`,`pass`,`nick`])if(typeof c[k]===`string`)cfg[k]=c[k];if(PALETTE.includes(c.color)){cfg.color=c.color;saved=true}}}catch{}if(!saved)cfg.color=PALETTE[rnd(PALETTE.length)];if(!cfg.server)cfg.server=SURFACE;saveCfg()})();
+  (function(){let saved=false;try{let c=JSON.parse(localStorage.getItem(LS)||`null`);if(c&&typeof c===`object`){for(let k of [`enabled`,`onMap`])if(typeof c[k]===`boolean`)cfg[k]=c[k];for(let k of [`server`,`room`,`pass`,`nick`])if(typeof c[k]===`string`)cfg[k]=c[k];if(typeof c.uid===`string`&&/^[a-f0-9]{8,32}$/.test(c.uid))cfg.uid=c.uid;if(PALETTE.includes(c.color)){cfg.color=c.color;saved=true}}}catch{}if(!cfg.uid)cfg.uid=randId();if(!saved)cfg.color=PALETTE[rnd(PALETTE.length)];if(!cfg.server)cfg.server=SURFACE;saveCfg()})();
   function saveCfg(){try{localStorage.setItem(LS,JSON.stringify(cfg))}catch{}}
 
   function el(tag,attrs){let e=document.createElement(tag);attrs=attrs||{};for(let k in attrs){let v=attrs[k];if(v==null||v===false)continue;if(k===`class`)e.className=v;else if(k===`text`)e.textContent=v;else if(k===`html`)e.innerHTML=v;else if(k===`style`)e.style.cssText=v;else if(k===`dataset`)for(let d in v)e.dataset[d]=v[d];else if(typeof v===`function`)e.addEventListener(k.replace(/^on/,``),v);else if(v===true)e.setAttribute(k,``);else e.setAttribute(k,String(v))}for(let i=2;i<arguments.length;i++){let c=arguments[i];if(c!=null)e.append(c)}return e}
@@ -51,6 +51,7 @@ var CLOUD=(function(){
 
   function ensureNick(){if(!cfg.nick||!cfg.nick.trim()){cfg.nick=`队友-`+String(rnd(1e4)).padStart(4,`0`);saveCfg();if(S.ui&&S.ui.nick)S.ui.nick.value=cfg.nick}return cfg.nick}
   function colorName(c){let i=PALETTE.indexOf(c);return i>=0?CNAME[i]+`色`:c}
+  function codeOf(id){return String(id||``).slice(-6).toUpperCase()}
   function syncColorBtn(){if(S.ui&&S.ui.colorBtn&&S.ui.colorBtn.firstChild)S.ui.colorBtn.firstChild.style.background=cfg.color}
   function resolveColor(){
     if(!S.connected||!S.id)return;
@@ -92,7 +93,7 @@ var CLOUD=(function(){
     let ws;
     try{ws=new WebSocket(base+`/api/ws?room=`+rh)}catch{S.phase=`error`;S.msg=`服务器地址无效`;render();return}
     S.ws=ws;
-    ws.onopen=()=>{if(ws!==S.ws)return;S.connected=true;S.retry=0;S.phase=`connected`;S.id=randId();ws.send(JSON.stringify({t:`hello`,id:S.id}));S.lastQ=``;S.lastM=``;pushQ();pushM();render();refreshView()};
+    ws.onopen=()=>{if(ws!==S.ws)return;S.connected=true;S.retry=0;S.phase=`connected`;S.id=cfg.uid;ws.send(JSON.stringify({t:`hello`,id:S.id}));S.lastQ=``;S.lastM=``;pushQ();pushM();render();refreshView()};
     ws.onmessage=ev=>{if(ws===S.ws)handleMsg(ev.data)};
     ws.onclose=()=>{if(ws!==S.ws)return;S.ws=null;S.connected=false;clearMembers();refreshView();if(cfg.enabled){S.phase=`retry`;S.msg=``;render();scheduleReconnect()}else{S.phase=`off`;render()}};
     ws.onerror=()=>{};
@@ -131,6 +132,7 @@ var CLOUD=(function(){
     return el(`div`,{class:`team-member${m.self?` is-self`:``}`},
       el(`i`,{class:`team-dot`,style:`background:${m.color||PALETTE[0]}`}),
       el(`b`,{text:(m.nick||`队友`)+(m.self?`（你）`:``)}),
+      el(`span`,{class:`team-code`,text:`#${codeOf(m.id)}`,title:`个人编码（同一浏览器多个标签页只算 1 人）`}),
       el(`span`,{class:`team-meta`,text:meta}));
   }
   function render(){
@@ -146,7 +148,7 @@ var CLOUD=(function(){
     syncColorBtn();
     let list=S.ui.members;list.replaceChildren();
     if(st===`connected`||S.members.size){
-      list.append(memberRow({nick:cfg.nick||`我`,color:cfg.color,self:true},S.lastSnap?{status:V.status}:{status:V.status},S.lastSnap?mapPayload(S.lastSnap):{mapId:null,latest:null}));
+      list.append(memberRow({id:cfg.uid,nick:cfg.nick||`我`,color:cfg.color,self:true},S.lastSnap?{status:V.status}:{status:V.status},S.lastSnap?mapPayload(S.lastSnap):{mapId:null,latest:null}));
       for(let m of S.members.values())list.append(memberRow(m,m.q,m.m));
     }
   }
@@ -215,7 +217,7 @@ var CLOUD=(function(){
   }
   function buildMultiPanel(t,layer){
     if(!S.connected||S.members.size<1)return null;
-    let mk=t.key,groups=new Map(),owners=[{nick:cfg.nick||`我`,color:cfg.color,self:true,q:{objDone:V.objDone,status:V.status}}];
+    let mk=t.key,groups=new Map(),owners=[{id:cfg.uid,nick:cfg.nick||`我`,color:cfg.color,self:true,q:{objDone:V.objDone,status:V.status}}];
     for(let m of S.members.values())if(m.q&&m.q.status)owners.push(m);
     for(let m of owners)for(let task of y.values()){
       if(!isStarted(m.q,task))continue;
@@ -229,11 +231,11 @@ var CLOUD=(function(){
     let box=el(`div`,{class:`map-quest-side is-multi`}),ci=0;
     box.dataset.count=String(list.length);
     const countTxt=g=>{let poss=g.marks.filter(p=>p.kind===`possible`).length;return poss?`${g.marks.length} 点（${poss} 可能）`:String(g.marks.length)};
-    const ownerChips=gs=>{let w=el(`span`,{class:`mq-owners`});for(let o of gs)w.append(el(`i`,{class:`mq-owner`,title:`${o.nick}${o.self?`（你）`:``}`,style:`background:${o.color||PALETTE[0]}`}));return w};
+    const ownerChips=gs=>{let w=el(`span`,{class:`mq-owners`});for(let o of gs)w.append(el(`i`,{class:`mq-owner`,title:`${o.nick} #${codeOf(o.id)}${o.self?`（你）`:``}`,style:`background:${o.color||PALETTE[0]}`}));return w};
     const rowFor=(g,isSolo)=>{
       let task=g.task,zh=task.zh||task.en||task.id,mine=g.owners.some(o=>o.self),off=mine&&QUEST_HIDDEN.has(task.id);
       let dot=isSolo&&!mine?g.owners[0].color:QUEST_COLORS[ci++%QUEST_COLORS.length];
-      let row=el(mine?`button`:`div`,Object.assign({class:`mq-task${mine?``:` is-mate`}${isSolo&&!mine?` is-mate-only`:``}`},mine?{type:`button`,"aria-pressed":off?`false`:`true`,title:off?`点击显示该任务在本图的目标标记`:`点击隐藏该任务在本图的目标标记`}:{title:isSolo?`${g.owners[0].nick} 的进行中任务`:`${g.owners.map(o=>o.nick).join(`、`)} 都在进行`}),
+      let row=el(mine?`button`:`div`,Object.assign({class:`mq-task${mine?``:` is-mate`}${isSolo&&!mine?` is-mate-only`:``}`},mine?{type:`button`,"aria-pressed":off?`false`:`true`,title:off?`点击显示该任务在本图的目标标记`:`点击隐藏该任务在本图的目标标记`}:{title:isSolo?`${g.owners[0].nick} #${codeOf(g.owners[0].id)} 的进行中任务`:`${g.owners.map(o=>o.nick+` #`+codeOf(o.id)).join(`、`)} 都在进行`}),
         el(`i`,{class:`mqs-dot`,style:`background:${dot}`}),
         el(`span`,{class:`mqs-name`,text:zh}),
         isSolo&&!mine?el(`span`,{class:`mq-owner-tag`,style:`color:${g.owners[0].color||PALETTE[0]}`},el(`i`,{style:`background:${g.owners[0].color||PALETTE[0]}`}),g.owners[0].nick):ownerChips(g.owners),
@@ -273,10 +275,11 @@ var CLOUD=(function(){
       if(!list.length)return;
       let wrap=el(`div`,{class:`map-teammates`,"aria-label":`同图队友`});
       for(let{m:mem,p}of list){
-        let title=(mem.nick||`队友`)+(p.x!=null?` · X ${(+p.x).toFixed(2)} / Z ${(+p.z).toFixed(2)}`:``)+(p.heading!=null?` · 朝向 ${Math.round(p.heading)}°`:``);
+        let code=codeOf(mem.id);
+        let title=`${mem.nick||`队友`} #${code}`+(p.x!=null?` · X ${(+p.x).toFixed(2)} / Z ${(+p.z).toFixed(2)}`:``)+(p.heading!=null?` · 朝向 ${Math.round(p.heading)}°`:``);
         let d=el(`div`,{class:`map-teammate`,title,style:`left:${(p.u*100).toFixed(2)}%;top:${(p.v*100).toFixed(2)}%;--tc:${mem.color||`#fff`}`});
         if(p.heading!=null){let a=el(`span`,{class:`map-teammate-arrow`,html:typeof an===`string`?an:``});a.style.transform=`rotate(${p.heading}deg)`;d.append(a)}
-        d.append(el(`span`,{class:`map-teammate-name`,text:mem.nick||`队友`}));
+        d.append(el(`span`,{class:`map-teammate-name`,text:`${mem.nick||`队友`} #${code}`}));
         wrap.append(d);
       }
       overlay.append(wrap);
