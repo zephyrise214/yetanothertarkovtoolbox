@@ -32,13 +32,13 @@ var CLOUD=(function(){
   function sanitizeObj(o){try{return typeof T===`function`?T(o&&typeof o===`object`?o:{}):{}}catch{return{}}}
   function sanitizeSt(o){try{return typeof sanitizeQuestStatus===`function`?sanitizeQuestStatus(o):{}}catch{return{}}}
   function sanitizeMap(o){
-    let mapId=typeof o.mapId===`string`?o.mapId:null,latest=null,trail=[];
-    if(o.latest&&typeof o.latest===`object`){let l=o.latest;if(Number.isFinite(l.u)&&Number.isFinite(l.v)&&l.u>=-.2&&l.u<=1.2&&l.v>=-.2&&l.v<=1.2)latest={u:+l.u,v:+l.v,heading:Number.isFinite(l.heading)?+l.heading:null,ts:Number.isFinite(l.ts)?+l.ts:0,x:Number.isFinite(l.x)?+l.x:null,z:Number.isFinite(l.z)?+l.z:null}}
-    if(Array.isArray(o.trail))for(let p of o.trail.slice(-12))if(p&&Number.isFinite(p.u)&&Number.isFinite(p.v))trail.push({u:+p.u,v:+p.v,ts:Number.isFinite(p.ts)?+p.ts:0});
-    return {mapId,latest,trail};
+    let live=!!(o&&o.live),mapId=live&&typeof o.mapId===`string`?o.mapId:null,latest=null,trail=[];
+    if(live&&o.latest&&typeof o.latest===`object`){let l=o.latest;if(Number.isFinite(l.u)&&Number.isFinite(l.v)&&l.u>=-.2&&l.u<=1.2&&l.v>=-.2&&l.v<=1.2)latest={u:+l.u,v:+l.v,heading:Number.isFinite(l.heading)?+l.heading:null,ts:Number.isFinite(l.ts)?+l.ts:0,x:Number.isFinite(l.x)?+l.x:null,z:Number.isFinite(l.z)?+l.z:null}}
+    if(live&&Array.isArray(o.trail))for(let p of o.trail.slice(-12))if(p&&Number.isFinite(p.u)&&Number.isFinite(p.v))trail.push({u:+p.u,v:+p.v,ts:Number.isFinite(p.ts)?+p.ts:0});
+    return {live,mapId,latest,trail};
   }
   function mapPayload(snap){
-    let out={nick:cfg.nick||`队友`,color:cfg.color,mapId:snap&&snap.mapId||null,live:!!(snap&&snap.live),latest:null,trail:[]};
+    let live=!!(snap&&snap.live),out={nick:cfg.nick||`队友`,color:cfg.color,mapId:live&&snap.mapId||null,live,latest:null,trail:[]};
     let t=out.mapId?Tt.maps.find(m=>m.key===out.mapId):null;
     if(!t||!snap||!Array.isArray(snap.shots))return out;
     let sh=snap.shots.slice(-12).map(s=>{let p=ct(t,s.x,s.z);return Number.isFinite(p.u)&&Number.isFinite(p.v)?{u:p.u,v:p.v,ts:s.timestamp,s}:null}).filter(Boolean);
@@ -127,7 +127,7 @@ var CLOUD=(function(){
   function memberRow(m,q,mp){
     let started=0;if(q&&q.status)for(let k in q.status)if(q.status[k]===`started`)started++;
     let map=mp&&mp.mapId?((Tt.maps.find(x=>x.key===mp.mapId)||{}).zh||mp.mapId):null;
-    let meta=map&&mp.latest?`地图 ${map} · 已定位`:`未在战局`;
+    let meta=mp&&mp.live&&map&&mp.latest?`地图 ${map} · 已定位`:`未在战局`;
     if(q)meta+=` · 进行中 ${started}`;
     return el(`div`,{class:`team-member${m.self?` is-self`:``}`},
       el(`i`,{class:`team-dot`,style:`background:${m.color||PALETTE[0]}`}),
@@ -265,13 +265,13 @@ var CLOUD=(function(){
     multiActive:()=>S.connected&&S.members.size>0,
     memberCount:()=>S.members.size,
     questPanel:function(t,layer){try{return buildMultiPanel(t,layer)}catch{return null}},
-    sameMapCount:function(key){let n=0;for(let m of S.members.values())if(m.m&&m.m.mapId===key&&m.m.latest)n++;return n},
+    sameMapCount:function(key){let n=0;for(let m of S.members.values())if(m.m&&m.m.live&&m.m.mapId===key&&m.m.latest)n++;return n},
     get onMap(){return cfg.onMap},
     toggleMap:function(){cfg.onMap=!cfg.onMap;saveCfg();refreshView()},
     appendMapMarkers:function(overlay,t,ov){
       if(ov||!cfg.onMap||!t)return;
       let list=[];
-      for(let m of S.members.values()){let mp=m.m;if(!mp||mp.mapId!==t.key||!mp.latest)continue;let p=mp.latest;if(!Number.isFinite(p.u)||!Number.isFinite(p.v))continue;list.push({m,p})}
+      for(let m of S.members.values()){let mp=m.m;if(!mp||!mp.live||mp.mapId!==t.key||!mp.latest)continue;let p=mp.latest;if(!Number.isFinite(p.u)||!Number.isFinite(p.v))continue;list.push({m,p})}
       if(!list.length)return;
       let wrap=el(`div`,{class:`map-teammates`,"aria-label":`同图队友`});
       for(let{m:mem,p}of list){
