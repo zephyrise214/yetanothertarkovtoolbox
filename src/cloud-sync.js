@@ -228,20 +228,33 @@ var CLOUD=(function(){
     }
     if(!groups.size)return null;
     let list=[...groups.values()].sort((a,b)=>a.task.i-b.task.i),common=list.filter(g=>g.owners.length>=2),solo=list.filter(g=>g.owners.length===1);
-    let box=el(`div`,{class:`map-quest-side is-multi`}),ci=0;
+    let box=el(`div`,{class:`map-quest-side is-multi`}),mineOrder=[];for(let v of V.views){if(v.status!==`started`)continue;let zs=window.QUEST_ZONES&&QUEST_ZONES[v.id];if(!zs)continue;let has=!1;for(let k in zs){if(zs[k].some(p=>p.m===mk)){has=!0;break}}has&&mineOrder.push(v.id)}
     box.dataset.count=String(list.length);
     const countTxt=g=>{let poss=g.marks.filter(p=>p.kind===`possible`).length;return poss?`${g.marks.length} 点（${poss} 可能）`:String(g.marks.length)};
     const ownerChips=gs=>{let w=el(`span`,{class:`mq-owners`});for(let o of gs)w.append(el(`i`,{class:`mq-owner`,title:`${o.nick} #${codeOf(o.id)}${o.self?`（你）`:``}`,style:`background:${o.color||PALETTE[0]}`}));return w};
+    const objList=(task,mine)=>{
+      let zs=window.QUEST_ZONES&&QUEST_ZONES[task.id];if(!zs)return null;
+      let keys=Object.keys(zs).filter(k=>zs[k].some(p=>p.m===mk));if(!keys.length)return null;
+      let ul=el(`ul`,{class:`mq-objs`});
+      for(let k of keys){
+        let txt=(task.obj&&task.obj[+k]&&task.obj[+k][0])||`目标 ${+k+1}`;
+        let b=mine?el(`button`,{type:`button`,class:`mq-obj`,"data-qid":task.id,"data-obj":String(+k),title:`${+k+1}. ${txt}（点击在地图上定位）`},el(`span`,{class:`mq-obj-txt`,text:txt})):el(`span`,{class:`mq-obj is-mate`,title:txt},el(`span`,{class:`mq-obj-txt`,text:txt}));
+        if(mine)b.addEventListener(`click`,()=>{G&&typeof G.jumpQuest===`function`&&G.jumpQuest(task.id,+k)});
+        ul.append(el(`li`,{},b));
+      }
+      return ul;
+    };
     const rowFor=(g,isSolo)=>{
       let task=g.task,zh=task.zh||task.en||task.id,mine=g.owners.some(o=>o.self),off=mine&&QUEST_HIDDEN.has(task.id);
-      let dot=isSolo&&!mine?g.owners[0].color:QUEST_COLORS[ci++%QUEST_COLORS.length];
+      let dot=mine?questColor(Math.max(0,mineOrder.indexOf(task.id))):(g.owners[0].color||PALETTE[0]);
       let row=el(mine?`button`:`div`,Object.assign({class:`mq-task${mine?``:` is-mate`}${isSolo&&!mine?` is-mate-only`:``}`},mine?{type:`button`,"aria-pressed":off?`false`:`true`,title:off?`点击显示该任务在本图的目标标记`:`点击隐藏该任务在本图的目标标记`}:{title:isSolo?`${g.owners[0].nick} #${codeOf(g.owners[0].id)} 的进行中任务`:`${g.owners.map(o=>o.nick+` #`+codeOf(o.id)).join(`、`)} 都在进行`}),
         el(`i`,{class:`mqs-dot`,style:`background:${dot}`}),
         el(`span`,{class:`mqs-name`,text:zh}),
         isSolo&&!mine?el(`span`,{class:`mq-owner-tag`,style:`color:${g.owners[0].color||PALETTE[0]}`},el(`i`,{style:`background:${g.owners[0].color||PALETTE[0]}`}),g.owners[0].nick):ownerChips(g.owners),
         el(`span`,{class:`mqs-n`,text:countTxt(g)}));
       if(mine)row.addEventListener(`click`,()=>{off?QUEST_HIDDEN.delete(task.id):QUEST_HIDDEN.add(task.id),G.setOpen(!0)});
-      return row;
+      let item=el(`div`,{class:`mq-item`},row),ol=objList(task,mine);ol&&item.append(ol);
+      return item;
     };
     if(common.length){box.append(el(`div`,{class:`mq-group-title`,text:`共有任务 · ${common.length}`}));common.forEach(g=>box.append(rowFor(g,false)))}
     if(solo.length){box.append(el(`div`,{class:`mq-group-title`,text:`各自任务 · ${solo.length}`}));solo.forEach(g=>box.append(rowFor(g,true)))}

@@ -245,3 +245,18 @@
 .mq-task[aria-pressed=false] .mqs-cur{color:var(--text-3)}
 .mq-task.is-zero:not([aria-pressed=false]){opacity:.68}
 .mq-task.is-zero:not([aria-pressed=false]):hover,.mq-task.is-zero:not([aria-pressed=false]).is-hl,.mq-task.is-zero:not([aria-pressed=false]):focus-visible{opacity:1}
+
+/* 031 地图侧栏：进行中任务下的目标子列表（层级：任务 → - 目标） */
+.mq-item{display:flex;flex-direction:column;gap:2px}
+.mq-objs{list-style:none;margin:0;padding:0 0 2px 16px;display:flex;flex-direction:column;gap:1px}
+.mq-objs li{display:flex;min-width:0}
+.mq-obj{cursor:pointer;display:flex;align-items:flex-start;gap:2px;background:none;border:1px solid transparent;border-radius:4px;padding:1px 4px;color:var(--text-3);font:inherit;font-size:11px;line-height:1.5;text-align:left;width:100%;min-width:0}
+.mq-obj::before{content:"-";flex:none;color:var(--text-4);margin-right:2px}
+.mq-obj:hover,.mq-obj:focus-visible,.mq-obj.is-hl{color:var(--text);background:var(--brass-bg-strong);border-color:var(--brass-line-strong)}
+.mq-obj.is-mate{cursor:default}
+.mq-obj.is-mate:hover{color:var(--text-3);background:none;border-color:transparent}
+.mq-obj-txt{min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+/* 031 续：03 最新定位卡片默认收起，标题行沿用 ms-toggle 样式 */
+.map-readout{display:flex;flex-direction:column;gap:8px}
+.map-readout .ms-toggle{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:var(--text);font:inherit;font-size:13px;font-weight:600;letter-spacing:.04em;line-height:1.4;text-align:left;cursor:pointer}
+.map-readout .ms-toggle:hover{color:var(--gold-hi)}
